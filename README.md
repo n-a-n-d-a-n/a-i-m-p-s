@@ -2,7 +2,7 @@
 
 [![Live Demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://a-i-m-p-s.streamlit.app/)
 
-> A full-stack ML deployment tool that stress-tests classification models under controlled real-world data degradation — noise, drift, imbalance, missing values, label noise, outliers, and feature corruption.
+> A full-stack ML deployment tool that stress-tests classification models under controlled real-world data degradation - noise, drift, imbalance, missing values, label noise, outliers, and feature corruption.
 
 **🔗 Live App:** [a-i-m-p-s.streamlit.app](https://a-i-m-p-s.streamlit.app/)
 
@@ -409,10 +409,10 @@ pydantic
 
 | Session | Status | What was built |
 |---|---|---|
-| Session 1 | ✅ Complete | FastAPI backend — all 4 routes, core wrappers |
-| Session 2 | ✅ Complete | React frontend Steps 1–3, Tailwind dark theme, SSE progress bar |
-| Session 3 | ⏳ Pending | Results charts, Analysis tabs, Recommend page |
-| Session 4 | ⏳ Pending | History page, Render deployment |
+| Session 1 | ✅ Complete | FastAPI backend - all 4 routes, core wrappers |
+| Session 2 | ✅ Complete | React frontend Steps 1-3, Tailwind dark theme, SSE progress bar |
+| Session 3 | ✅ Complete | Results charts, Analysis tabs, Recommend page |
+| Session 4 | ✅ Complete | History page, Render deployment |
 
 ---
 
@@ -428,7 +428,7 @@ A model that degrades slowly is more robust than one that holds well then sudden
 A coarse distortion grid means the true crossing point sits between two measured levels. Linear interpolation gives a precise horizon rather than just the last known good level.
 
 **Why a composite score for recommendation?**
-No single metric captures deployment readiness. High peak accuracy with poor stability is risky in production. The composite score balances robustness, accuracy, and stability — with user-adjustable weights.
+No single metric captures deployment readiness. High peak accuracy with poor stability is risky in production. The composite score balances robustness, accuracy, and stability - with user-adjustable weights.
 
 **Why auto-suggest the reliability threshold?**
 A fixed default of 0.75 fails on hard datasets where even the best model scores 0.50 at baseline. Auto-suggesting 80% of the best baseline always produces meaningful results.
