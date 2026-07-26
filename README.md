@@ -343,7 +343,7 @@ Composite score combining three sub-scores with adjustable weights:
 |---|---|---|
 | Robustness Score | AUC under accuracy curve, 0–100 | 40% |
 | Peak Accuracy | Best accuracy across all levels | 35% |
-| Stability Score | 1 − std(accuracy) | 25% |
+| Stability Score | 1 - std(accuracy) | 25% |
 
 ---
 
