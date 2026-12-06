@@ -23,6 +23,9 @@ def analysis(req: AnalysisRequest):
                 for metric in ["accuracy", "f1", "roc_auc"]:
                     base_val = baseline[model][metric]
                     curr_val = row[model][metric]
+                    if base_val is None or curr_val is None or (metric == "roc_auc" and base_val == 0):
+                        d[f"{model}_{metric}_drop"] = None
+                        continue
                     drop = round((base_val - curr_val) / base_val * 100, 2) if base_val > 0 else 0
                     d[f"{model}_{metric}_drop"] = drop
         degradation.append(d)
