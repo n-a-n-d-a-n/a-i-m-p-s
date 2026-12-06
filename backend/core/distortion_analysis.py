@@ -45,9 +45,9 @@ def run_per_distortion_analysis(trained_models, X_test, y_test, level=0.3):
                 X_test.copy(), y_test.copy(), **kwargs
             )
 
-            if len(X_dist) == 0 or len(np.unique(y_dist)) < 2:
+            if len(X_dist) == 0:
                 results[d_name] = {
-                    name: {"accuracy": 0, "f1": 0, "roc_auc": 0, "confidence": 0}
+                    name: {"accuracy": 0, "f1": 0, "roc_auc": None, "confidence": 0}
                     for name in trained_models
                 }
             else:
@@ -57,7 +57,7 @@ def run_per_distortion_analysis(trained_models, X_test, y_test, level=0.3):
 
         except Exception:
             results[d_name] = {
-                name: {"accuracy": 0, "f1": 0, "roc_auc": 0, "confidence": 0}
+                name: {"accuracy": 0, "f1": 0, "roc_auc": None, "confidence": 0}
                 for name in trained_models
             }
 

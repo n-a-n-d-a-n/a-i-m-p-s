@@ -7,33 +7,18 @@ import numpy as np
 
 def evaluate(model, X_test, y_test):
     pred  = model.predict(X_test)
-    n_classes = len(np.unique(y_test))
-
-    # ROC-AUC
-    try:
-        if hasattr(model, "predict_proba"):
-            proba = model.predict_proba(X_test)
-            if n_classes == 2:
-                auc = roc_auc_score(y_test, proba[:, 1])
+    auc = None
+    confidence = 0.0
+    if hasattr(model, "predict_proba"):
+        proba = model.predict_proba(X_test)
+        confidence = float(np.max(proba, axis=1).mean())
+        labels = np.unique(y_test)
+        if len(labels) >= 2 and np.array_equal(labels, model.classes_):
+            if len(labels) == 2:
+                auc = float(roc_auc_score(y_test, proba[:, 1]))
             else:
-                auc = roc_auc_score(
-                    y_test, proba,
-                    multi_class='ovr', average='macro'
-                )
-        else:
-            auc = 0.0
-    except Exception:
-        auc = 0.0
-
-    # Mean confidence (max probability per sample)
-    try:
-        if hasattr(model, "predict_proba"):
-            proba = model.predict_proba(X_test)
-            confidence = float(np.mean(np.max(proba, axis=1)))
-        else:
-            confidence = 0.0
-    except Exception:
-        confidence = 0.0
+                auc = float(roc_auc_score(y_test, proba, labels=labels,
+                                          multi_class="ovr", average="macro"))
 
     return {
         "accuracy":   accuracy_score(y_test, pred),

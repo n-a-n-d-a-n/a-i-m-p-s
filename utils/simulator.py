@@ -23,7 +23,7 @@ from backend.core.run_logger import save_run
 
 
 METRICS = ["accuracy", "precision", "recall", "f1", "roc_auc", "confidence"]
-EMPTY_RESULT = {metric: 0 for metric in METRICS}
+EMPTY_RESULT = {metric: None if metric == "roc_auc" else 0 for metric in METRICS}
 
 
 @dataclass
@@ -169,7 +169,7 @@ def run_simulation(
             corruption_level=level if distortions_used.get("feature_corruption") else 0.0,
         )
 
-        if len(X_dist) == 0 or len(np.unique(y_dist)) < 2:
+        if len(X_dist) == 0:
             for name in selected_models:
                 all_results[name].append(EMPTY_RESULT.copy())
         else:
@@ -317,7 +317,8 @@ def build_analysis_df(selected_models, analysis_results) -> pd.DataFrame:
             short = "".join(word[0] for word in name.split())
             row[f"{short} Acc"] = round(analysis_results[d_name][name].get("accuracy", 0), 3)
             row[f"{short} F1"] = round(analysis_results[d_name][name].get("f1", 0), 3)
-            row[f"{short} AUC"] = round(analysis_results[d_name][name].get("roc_auc", 0), 3)
+            auc = analysis_results[d_name][name].get("roc_auc")
+            row[f"{short} AUC"] = round(auc, 3) if pd.notna(auc) else None
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -342,7 +343,8 @@ def compact_results_table() -> pd.DataFrame:
             result = st.session_state.all_results[name][index]
             row[f"{short} Acc"] = round(result["accuracy"], 3)
             row[f"{short} F1"] = round(result["f1"], 3)
-            row[f"{short} AUC"] = round(result["roc_auc"], 3)
+            auc = result.get("roc_auc")
+            row[f"{short} AUC"] = round(auc, 3) if pd.notna(auc) else None
             row[f"{short} Conf"] = round(result["confidence"], 3)
         rows.append(row)
     return pd.DataFrame(rows)

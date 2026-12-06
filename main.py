@@ -23,6 +23,10 @@ def parse_args():
     return parser.parse_args()
 
 
+def format_auc(value):
+    return f"{value:7.3f}" if value is not None else f"{'N/A':>7}"
+
+
 def main():
     args   = parse_args()
     levels = sorted(args.levels)
@@ -65,8 +69,8 @@ def main():
 
         print(
             f"{level:>7.1f} | "
-            f"{r_rf['accuracy']:>7.3f} {r_rf['f1']:>7.3f} {r_rf['roc_auc']:>7.3f} | "
-            f"{r_lr['accuracy']:>7.3f} {r_lr['f1']:>7.3f} {r_lr['roc_auc']:>7.3f} | "
+            f"{r_rf['accuracy']:>7.3f} {r_rf['f1']:>7.3f} {format_auc(r_rf['roc_auc'])} | "
+            f"{r_lr['accuracy']:>7.3f} {r_lr['f1']:>7.3f} {format_auc(r_lr['roc_auc'])} | "
             f"{r_svm['accuracy']:>8.3f} {r_svm['f1']:>7.3f} {r_svm['roc_auc']:>8.3f}"
         )
 

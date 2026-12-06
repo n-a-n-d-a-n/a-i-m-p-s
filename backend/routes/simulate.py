@@ -66,7 +66,7 @@ async def simulate(req: SimulateRequest):
                     "precision":  round(metrics["precision"],  4),
                     "recall":     round(metrics["recall"],     4),
                     "f1":         round(metrics["f1"],         4),
-                    "roc_auc":    round(metrics["roc_auc"],    4),
+                    "roc_auc":    round(metrics["roc_auc"], 4) if metrics["roc_auc"] is not None else None,
                     "confidence": round(metrics["confidence"], 4),
                 }
 

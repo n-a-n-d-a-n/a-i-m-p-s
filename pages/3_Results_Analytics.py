@@ -41,6 +41,8 @@ if rel_df is None or rel_df.empty:
 
 metric = st.selectbox("Metric", ["accuracy", "f1", "precision", "recall", "roc_auc", "confidence"], index=0)
 section_title("Metric Curves")
+if metric == "roc_auc" and rel_df[metric].isna().any():
+    st.caption("A gap means ROC-AUC was unavailable for that evaluation. CSV exports leave the cell blank.")
 st.plotly_chart(performance_line(rel_df, metric), use_container_width=True)
 
 section_title("Degradation Analysis")

@@ -1,7 +1,7 @@
 import numpy as np
-from distortions import add_noise, add_drift, add_distribution_shift, add_class_imbalance, apply_distortion
-from evaluation import evaluate
-from model import load_dataset, train_models
+from backend.core.distortions import add_noise, add_drift, add_distribution_shift, add_class_imbalance, apply_distortion
+from backend.core.evaluation import evaluate
+from backend.core.model import load_dataset, train_models
 from sklearn.model_selection import train_test_split
 
 
@@ -38,7 +38,7 @@ def test_apply_distortion_returns_arrays():
 def test_evaluate_returns_dict():
     X, y, _ = load_dataset("iris")
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-    rf, lr, svm = train_models(X_train, y_train)
+    rf = train_models(X_train, y_train, ["Random Forest"])["Random Forest"]
     result = evaluate(rf, X_test, y_test)
     assert "accuracy" in result
     assert "precision" in result
@@ -49,7 +49,24 @@ def test_evaluate_returns_dict():
 def test_all_metrics_between_0_and_1():
     X, y, _ = load_dataset("iris")
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-    rf, _, _ = train_models(X_train, y_train)
+    rf = train_models(X_train, y_train, ["Random Forest"])["Random Forest"]
     result = evaluate(rf, X_test, y_test)
     for key, val in result.items():
         assert 0.0 <= val <= 1.0, f"{key} out of range: {val}"
+
+
+def test_missing_iris_classes_leave_auc_unavailable():
+    X, y, _ = load_dataset("iris")
+    rf = train_models(X, y, ["Random Forest"])["Random Forest"]
+    for mask in (y == 0, y != 1):
+        result = evaluate(rf, X[mask], y[mask])
+        assert result["roc_auc"] is None
+        assert result["accuracy"] > 0.9
+
+
+def test_measured_zero_auc_is_preserved():
+    from sklearn.tree import DecisionTreeClassifier
+
+    X = [[0], [1]]
+    model = DecisionTreeClassifier(random_state=42).fit(X, [0, 1])
+    assert evaluate(model, X, [1, 0])["roc_auc"] == 0.0
