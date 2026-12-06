@@ -2,10 +2,10 @@ import argparse
 import numpy as np
 from sklearn.model_selection import train_test_split
 
-from model import load_dataset, train_models
-from distortions import apply_distortion
-from evaluation import evaluate
-from visualization import plot_results
+from backend.core.model import load_dataset, train_models
+from backend.core.distortions import apply_distortion
+from backend.core.evaluation import evaluate
+from backend.core.visualization import plot_results
 
 
 def parse_args():
@@ -34,7 +34,10 @@ def main():
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    rf, lr, svm = train_models(X_train, y_train)
+    np.random.seed(42)
+    names = ["Random Forest", "Logistic Regression", "SVM"]
+    trained = train_models(X_train, y_train, selected_models=names)
+    rf, lr, svm = (trained[name] for name in names)
     print("[✓] Models trained: Random Forest, Logistic Regression, SVM\n")
 
     rf_results, lr_results, svm_results = [], [], []
