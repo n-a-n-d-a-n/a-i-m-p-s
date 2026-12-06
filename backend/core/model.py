@@ -4,7 +4,6 @@ from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.datasets import load_iris, load_wine, load_breast_cancer
-from xgboost import XGBClassifier
 import pandas as pd
 import numpy as np
 
@@ -15,6 +14,12 @@ DATASETS = {
     "breast_cancer": load_breast_cancer,
 }
 
+def make_xgboost():
+    from xgboost import XGBClassifier
+
+    return XGBClassifier(n_estimators=100, random_state=42, eval_metric="mlogloss", verbosity=0)
+
+
 ALL_MODELS = {
     "Random Forest":       lambda: RandomForestClassifier(n_estimators=100, random_state=42),
     "Logistic Regression": lambda: LogisticRegression(max_iter=2000, random_state=42),
@@ -22,9 +27,7 @@ ALL_MODELS = {
     "Decision Tree":       lambda: DecisionTreeClassifier(random_state=42),
     "KNN":                 lambda: KNeighborsClassifier(n_neighbors=5),
     "Gradient Boosting":   lambda: GradientBoostingClassifier(n_estimators=100, random_state=42),
-    "XGBoost":             lambda: XGBClassifier(n_estimators=100, random_state=42,
-                                                  eval_metric='mlogloss',
-                                                  verbosity=0),
+    "XGBoost":             make_xgboost,
 }
 
 MODEL_COLORS = {

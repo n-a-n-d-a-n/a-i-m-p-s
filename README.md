@@ -10,6 +10,24 @@
 
 ---
 
+## Reproduce an Iris evaluation
+
+From the repository root, install the CLI dependencies and run the benchmark:
+
+```sh
+python -m pip install numpy pandas scikit-learn matplotlib
+python main.py --dataset iris --levels 0 0.2 --save iris-results.png
+```
+
+The CLI uses a fixed stratified split and random seed, fits three classifiers,
+prints their metrics and saves a six-panel figure. For a headless run set
+`MPLBACKEND=Agg`. On scikit-learn 1.8.0 the clean Iris run produced accuracy
+of 0.900 for Random Forest and 0.967 for both Logistic Regression and SVM.
+The two levels evaluate the same trained models under different test conditions.
+
+Related work: [team simulator](https://github.com/AtharvaK2465-tech/AI-Model-Performance-Simulator)
+and [Nandan's contributions](https://github.com/AtharvaK2465-tech/AI-Model-Performance-Simulator/commits?author=n-a-n-d-a-n).
+
 ## Streamlit SaaS Dashboard
 
 The Streamlit application has been refactored from a single page into a polished multipage AI dashboard platform. It preserves the original simulator logic from `backend/core/` while adding reusable UI components, session state management, Plotly dashboards, saved-run analytics, dataset profiling, system status, and settings screens.
