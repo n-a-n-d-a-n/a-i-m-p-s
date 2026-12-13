@@ -1,80 +1,112 @@
+"""Run a controlled classifier comparison on one held-out test split."""
 import argparse
+import json
+import math
+from pathlib import Path
+
 import numpy as np
+import sklearn
 from sklearn.model_selection import train_test_split
 
-from backend.core.model import load_dataset, train_models
 from backend.core.distortions import apply_distortion
 from backend.core.evaluation import evaluate
+from backend.core.model import load_dataset, train_models
 from backend.core.visualization import plot_results
 
+SEED = 42
+MODELS = ("Random Forest", "Logistic Regression", "SVM")
+DISTORTIONS = {
+    "combined": ("noise", "drift", "dist_shift", "imbalance"),
+    **{name: (name,) for name in (
+        "noise", "drift", "dist_shift", "imbalance", "missing",
+        "label_noise", "outlier", "corruption",
+    )},
+}
 
-def parse_args():
+
+def valid_level(value):
+    level = float(value)
+    if not math.isfinite(level) or not 0 <= level <= 1:
+        raise argparse.ArgumentTypeError("levels must be finite numbers from 0 to 1")
+    return level
+
+
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="AI Model Performance Simulator")
-    parser.add_argument("--dataset", default="iris",
-                        choices=["iris", "wine", "breast_cancer"],
-                        help="Built-in sklearn dataset to use")
-    parser.add_argument("--csv",     default=None,
-                        help="Path to a custom CSV file (last column = target)")
-    parser.add_argument("--levels",  nargs="+", type=float,
-                        default=[0.0, 0.1, 0.2, 0.3, 0.4],
-                        help="Distortion levels to simulate")
-    parser.add_argument("--save",    default="results.png",
-                        help="Output path for the plot image")
-    return parser.parse_args()
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--dataset", default="iris", choices=["iris", "wine", "breast_cancer"])
+    source.add_argument("--csv", help="CSV with numeric features and a final class column")
+    parser.add_argument("--levels", nargs="+", type=valid_level,
+                        default=[0.0, 0.1, 0.2, 0.3, 0.4])
+    parser.add_argument("--distortion", default="combined", choices=tuple(DISTORTIONS))
+    parser.add_argument("--save", type=Path, default=Path("results.png"), help="Plot path")
+    parser.add_argument("--report", type=Path, help="Optional machine-readable JSON report")
+    parser.add_argument("--no-show", action="store_true", help="Save without opening a window")
+    args = parser.parse_args(argv)
+    if args.report and args.report.resolve() == args.save.resolve():
+        parser.error("the report and plot require different paths")
+    if args.csv and any(path and path.resolve() == Path(args.csv).resolve()
+                        for path in (args.save, args.report)):
+        parser.error("an output would overwrite the input CSV")
+    return args
 
 
 def format_auc(value):
-    return f"{value:7.3f}" if value is not None else f"{'N/A':>7}"
+    return f"{value:.3f}" if value is not None else "N/A"
 
 
-def main():
-    args   = parse_args()
-    levels = sorted(args.levels)
-
-    X, y, ds_name = load_dataset(name=args.dataset, csv_path=args.csv)
-    print(f"\n[✓] Dataset loaded: {ds_name}  | Samples: {len(y)}  | Features: {X.shape[1]}")
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
+def run_experiment(X, y, levels, distortion):
+    train_x, test_x, train_y, test_y = train_test_split(
+        X, y, test_size=0.2, random_state=SEED, stratify=y
     )
+    models = train_models(train_x, train_y, selected_models=MODELS)
+    rows = []
+    state = np.random.get_state()
+    try:
+        for level in sorted(set(levels)):
+            # Start each level from the same draws so adding another level
+            # never changes the result of a previously reported experiment.
+            np.random.seed(SEED)
+            settings = {f"{key}_level": level for key in DISTORTIONS[distortion]}
+            features, labels = apply_distortion(test_x.copy(), test_y.copy(), **settings)
+            rows.append({
+                "level": level,
+                "samples": len(labels),
+                "metrics": {name: evaluate(model, features, labels)
+                            for name, model in models.items()},
+            })
+    finally:
+        np.random.set_state(state)
+    return {
+        "distortion": distortion, "seed": SEED, "sklearn_version": sklearn.__version__,
+        "train_samples": len(train_y), "test_samples": len(test_y), "results": rows,
+    }
 
-    np.random.seed(42)
-    names = ["Random Forest", "Logistic Regression", "SVM"]
-    trained = train_models(X_train, y_train, selected_models=names)
-    rf, lr, svm = (trained[name] for name in names)
-    print("[✓] Models trained: Random Forest, Logistic Regression, SVM\n")
 
-    rf_results, lr_results, svm_results = [], [], []
+def main(argv=None):
+    args = parse_args(argv)
+    try:
+        X, y, name = load_dataset(name=args.dataset, csv_path=args.csv)
+        report = run_experiment(X, y, args.levels, args.distortion)
+    except (ValueError, OSError) as exc:
+        raise SystemExit(f"Cannot run experiment: {exc}") from exc
+    report["dataset"] = Path(name).name
+    rows = report["results"]
+    print(f"{report['dataset']} | {args.distortion} | {len(y)} samples | {X.shape[1]} features")
+    print(f"{'Level':>7}  {'N':>5}  {'Classifier':<20} {'Accuracy':>9} {'Macro F1':>9} {'ROC-AUC':>9}")
+    for row in rows:
+        for model, m in row["metrics"].items():
+            print(f"{row['level']:7g}  {row['samples']:5}  {model:<20} "
+                  f"{m['accuracy']:9.3f} {m['f1']:9.3f} {format_auc(m['roc_auc']):>9}")
 
-    header = f"{'Level':>7} | {'RF Acc':>7} {'RF F1':>7} {'RF AUC':>7} | {'LR Acc':>7} {'LR F1':>7} {'LR AUC':>7} | {'SVM Acc':>8} {'SVM F1':>7} {'SVM AUC':>8}"
-    print(header)
-    print("-" * len(header))
-
-    for level in levels:
-        X_dist, y_dist = apply_distortion(
-            X_test.copy(), y_test.copy(),
-            noise_level      = level,
-            drift_level      = level,
-            dist_shift_level = level,
-            imbalance_level  = level
-        )
-
-        r_rf  = evaluate(rf,  X_dist, y_dist)
-        r_lr  = evaluate(lr,  X_dist, y_dist)
-        r_svm = evaluate(svm, X_dist, y_dist)
-
-        rf_results.append(r_rf)
-        lr_results.append(r_lr)
-        svm_results.append(r_svm)
-
-        print(
-            f"{level:>7.1f} | "
-            f"{r_rf['accuracy']:>7.3f} {r_rf['f1']:>7.3f} {format_auc(r_rf['roc_auc'])} | "
-            f"{r_lr['accuracy']:>7.3f} {r_lr['f1']:>7.3f} {format_auc(r_lr['roc_auc'])} | "
-            f"{r_svm['accuracy']:>8.3f} {r_svm['f1']:>7.3f} {r_svm['roc_auc']:>8.3f}"
-        )
-
-    plot_results(levels, rf_results, lr_results, svm_results, save_path=args.save)
+    args.save.parent.mkdir(parents=True, exist_ok=True)
+    series = [[row["metrics"][model] for row in rows] for model in MODELS]
+    plot_results([row["level"] for row in rows], *series, save_path=args.save,
+                 show=not args.no_show, distortion=args.distortion)
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        print(f"Report saved to {args.report}")
 
 
 if __name__ == "__main__":
