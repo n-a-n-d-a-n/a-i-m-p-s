@@ -54,13 +54,19 @@ MODEL_MARKERS = {
 def load_dataset(name="iris", csv_path=None):
     if csv_path:
         df = pd.read_csv(csv_path)
-        X  = df.iloc[:, :-1].values.astype(float)
-        y  = df.iloc[:, -1].values
-        if y.dtype == object:
-            classes = np.unique(y)
-            mapping = {c: i for i, c in enumerate(classes)}
-            y = np.array([mapping[v] for v in y])
-        return X, y.astype(int), csv_path
+        if df.shape[1] < 2 or df.empty:
+            raise ValueError("CSV needs feature columns, a final class column and data rows.")
+        X = df.iloc[:, :-1].to_numpy(dtype=float)
+        target = df.iloc[:, -1]
+        if not np.isfinite(X).all() or target.isna().any():
+            raise ValueError("Provide finite features and a class label for every row.")
+        if pd.api.types.is_numeric_dtype(target) and not np.isfinite(target).all():
+            raise ValueError("Class labels must be finite.")
+        # Keep distinct class values distinct, including fractional codes.
+        y, labels = pd.factorize(target, sort=True)
+        if len(labels) < 2 or np.bincount(y).min() < 2:
+            raise ValueError("Provide at least two classes with at least two rows each.")
+        return X, y, csv_path
     if name not in DATASETS:
         raise ValueError(f"Unknown dataset '{name}'. Choose from: {list(DATASETS.keys())}")
     data = DATASETS[name]()

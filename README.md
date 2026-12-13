@@ -2,28 +2,39 @@
 
 [![Live Demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://a-i-m-p-s.streamlit.app/)
 
-> A full-stack ML deployment tool that stress-tests classification models under controlled real-world data degradation - noise, drift, imbalance, missing values, label noise, outliers, and feature corruption.
+[![Classifier experiment](https://github.com/n-a-n-d-a-n/a-i-m-p-s/actions/workflows/experiment.yml/badge.svg)](https://github.com/n-a-n-d-a-n/a-i-m-p-s/actions/workflows/experiment.yml)
 
-**🔗 Live App:** [a-i-m-p-s.streamlit.app](https://a-i-m-p-s.streamlit.app/)
+How much does a classifier change when its inputs become noisy? Train several models on the same data, distort the held-out examples and compare six metrics. The CLI runs offline with built-in datasets. The web dashboards support interactive exploration and saved runs.
 
-**Stack:** FastAPI · React · Vite · Tailwind CSS · scikit-learn · Plotly.js · Streamlit
-
----
+**Stack** · scikit-learn · FastAPI · React · Vite · Tailwind CSS · Plotly · Streamlit
 
 ## Reproduce an Iris evaluation
 
-From the repository root, install the CLI dependencies and run the benchmark:
+From the repository root, use a Python 3.12 environment and run
 
 ```sh
-python -m pip install numpy pandas scikit-learn matplotlib
-python main.py --dataset iris --levels 0 0.2 --save iris-results.png
+python -m pip install -r requirements-cli.txt
+python main.py --dataset iris --distortion noise --levels 0 0.2 --save out/iris.png --report out/iris.json --no-show
 ```
 
-The CLI uses a fixed stratified split and random seed, fits three classifiers,
-prints their metrics and saves a six-panel figure. For a headless run set
-`MPLBACKEND=Agg`. On scikit-learn 1.8.0 the clean Iris run produced accuracy
-of 0.900 for Random Forest and 0.967 for both Logistic Regression and SVM.
-The two levels evaluate the same trained models under different test conditions.
+Each classifier trains once on 120 examples. The experiment evaluates the same 30 held-out examples first unchanged and then with Gaussian noise of standard deviation 0.2 in the original feature units. Here is the result with seed 42 and scikit-learn 1.8.0.
+
+| Classifier | Clean accuracy | Noisy accuracy | Clean ROC-AUC | Noisy ROC-AUC |
+| --- | ---: | ---: | ---: | ---: |
+| Random Forest | 0.900 | 0.967 | 0.987 | 0.984 |
+| Logistic Regression | 0.967 | 0.967 | 1.000 | 0.993 |
+| SVM | 0.967 | 0.967 | 0.997 | 0.993 |
+
+**What changed?** Random Forest classified two more examples correctly, yet its ROC-AUC fell slightly. Accuracy counts correct decisions. ROC-AUC measures how well scores rank classes across thresholds. One small test split cannot establish that noise improves a model.
+
+The six-panel PNG shows accuracy, macro precision, macro recall, macro F1, ROC-AUC and mean prediction confidence. The JSON report records the split sizes, seed, scikit-learn version, per-level sample count and full metrics. A missing ROC-AUC appears as `N/A` in the terminal and `null` in JSON.
+
+### Change the experiment
+
+- Select `iris`, `wine` or `breast_cancer` with `--dataset`. Alternatively pass `--csv samples.csv` with a header, finite numeric features and the class in the final column. Each class needs at least two rows and the stratified split needs room for each class.
+- Choose one effect with `--distortion` from `noise`, `drift`, `dist_shift`, `imbalance`, `missing`, `label_noise`, `outlier` or `corruption`. The default `combined` applies noise, drift, distribution shift and imbalance together.
+- Use levels from 0 to 1. The CLI resets the random seed for each level so changing the list of levels preserves previously computed scores. Imbalance can reduce the evaluated sample count.
+- Download the PNG and JSON from the **iris-experiment** artifact in a recent successful [workflow run](https://github.com/n-a-n-d-a-n/a-i-m-p-s/actions/workflows/experiment.yml). Artifacts are retained for 14 days.
 
 Related work: [team simulator](https://github.com/AtharvaK2465-tech/AI-Model-Performance-Simulator)
 and [Nandan's contributions](https://github.com/AtharvaK2465-tech/AI-Model-Performance-Simulator/commits?author=n-a-n-d-a-n).
@@ -401,8 +412,8 @@ results/
 ## 🧪 Tests
 
 ```bash
-cd backend
-pytest tests/test_simulator.py -v
+python -m pip install -r requirements-cli.txt pytest
+python -m pytest -q backend/tests
 ```
 
 ---

@@ -1,5 +1,4 @@
 import matplotlib.pyplot as plt
-import numpy as np
 import os
 
 METRICS = ["accuracy", "precision", "recall", "f1", "roc_auc", "confidence"]
@@ -13,10 +12,11 @@ TITLES  = [
 ]
 
 
-def plot_results(levels, rf_results, lr_results, svm_results, save_path="results.png"):
+def plot_results(levels, rf_results, lr_results, svm_results, save_path="results.png",
+                 *, show=True, distortion="combined"):
     fig, axes = plt.subplots(2, 3, figsize=(16, 9))
     fig.suptitle(
-        "Model Performance Under Increasing Distortion",
+        f"Model performance under {distortion.replace('_', ' ')} distortion",
         fontsize=14, fontweight="bold"
     )
 
@@ -37,5 +37,7 @@ def plot_results(levels, rf_results, lr_results, svm_results, save_path="results
 
     plt.tight_layout()
     plt.savefig(save_path, dpi=150)
-    print(f"\n[✓] Plot saved to: {os.path.abspath(save_path)}")
-    plt.show()
+    print(f"\nPlot saved to {os.path.abspath(save_path)}")
+    if show:
+        plt.show()
+    plt.close(fig)
