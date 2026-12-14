@@ -8,6 +8,8 @@ How much does a classifier change when its inputs become noisy? Train several mo
 
 **Stack** · scikit-learn · FastAPI · React · Vite · Tailwind CSS · Plotly · Streamlit
 
+[Explore the 36 saved experiments and Wine comparison](results/README.md)
+
 ## Reproduce an Iris evaluation
 
 From the repository root, use a Python 3.12 environment and run
