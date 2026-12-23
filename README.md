@@ -31,6 +31,24 @@ Each classifier trains once on 120 examples. The experiment evaluates the same 3
 
 The six-panel PNG shows accuracy, macro precision, macro recall, macro F1, ROC-AUC and mean prediction confidence. The JSON report records the split sizes, seed, scikit-learn version, per-level sample count and full metrics. A missing ROC-AUC appears as `N/A` in the terminal and `null` in JSON.
 
+### Check the saved results
+
+Open [the CLI implementation](main.py) to trace how each report is written. To compare the two Iris runs without reading rounded values from the chart, run this Python snippet from the repository root after the command above.
+
+```python
+import json
+from pathlib import Path
+
+report = json.loads(Path("out/iris.json").read_text(encoding="utf-8"))
+clean, noisy = report["results"]
+print("Seed", report["seed"], "scikit-learn", report["sklearn_version"])
+for name, baseline in clean["metrics"].items():
+    delta = noisy["metrics"][name]["accuracy"] - baseline["accuracy"]
+    print(f"{name}: {delta * 100:+.2f} percentage points")
+```
+
+For the run above, Random Forest gains 6.67 percentage points. Logistic Regression and SVM each change by 0.00 points. With only 30 test examples, one changed decision moves accuracy by 3.33 points.
+
 ### Change the experiment
 
 - Select `iris`, `wine` or `breast_cancer` with `--dataset`. Alternatively pass `--csv samples.csv` with a header, finite numeric features and the class in the final column. Each class needs at least two rows and the stratified split needs room for each class.
