@@ -6,9 +6,32 @@
 
 How much does a classifier change when its inputs become noisy? Train several models on the same data, distort the held-out examples and compare six metrics. The CLI runs offline with built-in datasets. The web dashboards support interactive exploration and saved runs.
 
-**Stack** · scikit-learn · FastAPI · React · Vite · Tailwind CSS · Plotly · Streamlit
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" />
+  <img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-BA540C?style=for-the-badge&amp;logo=scikitlearn&amp;logoColor=white" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-007E72?style=for-the-badge&amp;logo=fastapi&amp;logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-166689?style=for-the-badge&amp;logo=react&amp;logoColor=white" />
+  <img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-C83A43?style=for-the-badge&amp;logo=streamlit&amp;logoColor=white" />
+  <img alt="Plotly" src="https://img.shields.io/badge/Plotly-51399C?style=for-the-badge&amp;logo=plotly&amp;logoColor=white" />
+</p>
+
+The React dashboard uses Vite and Tailwind CSS. The [Iris example](#reproduce-an-iris-evaluation) runs from the command line.
 
 [Explore the 36 saved experiments and Wine comparison](results/README.md)
+
+## Which classifier changed the most?
+
+In [Wine experiment 035](results/run_035/run_035.json), SVM accuracy fell from 97.22% to 51.85%. Random Forest went from 100% to 92.59%. Each bar shows the accuracy lost between distortion levels 0 and 0.4. A shorter bar means a smaller drop.
+
+```mermaid
+xychart-beta
+    title "Wine experiment 035 · accuracy loss"
+    x-axis ["Random Forest", "Logistic Regression", "SVM"]
+    y-axis "Percentage points" 0 --> 50
+    bar [7.41, 12.04, 45.37]
+```
+
+This run combined noise, drift, distribution shift and class imbalance. The [saved accuracy curves](results/run_035/results.png) show all five levels. To isolate the effect of noise, use the experiment below.
 
 ## Reproduce an Iris evaluation
 
@@ -136,40 +159,17 @@ AI-Model-Performance-Simulator/
 
 ## 🏗️ Architecture
 
-```
-┌──────────────────────────────────────────────────────┐
-│                   React Frontend                     │
-│   Vite · Tailwind CSS · Zustand · Plotly.js          │
-│                                                      │
-│   Step 1     Step 2     Step 3     Step 4            │
-│   Dataset  → Config   → Run     → Results            │
-│                                                      │
-│   Step 5     Step 6     Step 7                       │
-│   Analysis → Recommend → History                     │
-└───────────────────────┬──────────────────────────────┘
-                        │ REST + SSE
-┌───────────────────────▼──────────────────────────────┐
-│                  FastAPI Backend                     │
-│                                                      │
-│   POST /api/simulate   ← SSE streaming               │
-│   POST /api/analysis                                 │
-│   POST /api/recommend                                │
-│   GET  /api/history                                  │
-└───────────────────────┬──────────────────────────────┘
-                        │
-┌───────────────────────▼──────────────────────────────┐
-│                  backend/core/                       │
-│                                                      │
-│   model.py                 → 7 sklearn models        │
-│   distortions.py           → 8 distortion types      │
-│   evaluation.py            → 6 metrics               │
-│   distortion_analysis.py   → per-distortion engine   │
-│   degradation_analysis.py  → robustness scoring      │
-│   confusion_matrix_analysis.py                       │
-│   reliability_analysis.py  → horizon tracker         │
-│   recommendation_engine.py → composite scoring       │
-│   run_logger.py            → save/load runs          │
-└──────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    UI["React dashboard"] -->|REST requests| API["FastAPI"]
+    API -->|Progress over SSE| UI
+    API --> Core["Model training and input distortion"]
+    CLI["Python CLI"] --> Core
+    Core --> Metrics["Evaluate six metrics"]
+    Metrics --> Plots["CLI chart and JSON report"]
+    Metrics --> Analysis["Confusion matrices and degradation analysis"]
+    Analysis --> Rank["Reliability and recommendations"]
+    Analysis --> Log["Saved runs and history"]
 ```
 
 ---
